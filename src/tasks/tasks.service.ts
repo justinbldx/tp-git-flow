@@ -22,14 +22,17 @@ export class TasksService {
 
   async findOne(id: number): Promise<Task> {
     const task = await this.prisma.task.findUnique({ where: { id } });
+
     if (!task) {
       throw new NotFoundException(`Tâche #${id} introuvable`);
     }
+
     return task;
   }
 
   async update(id: number, updateTaskDto: UpdateTaskDto): Promise<Task> {
     await this.findOne(id);
+
     return this.prisma.task.update({
       where: { id },
       data: updateTaskDto,
@@ -38,6 +41,25 @@ export class TasksService {
 
   async remove(id: number): Promise<Task> {
     await this.findOne(id);
-    return this.prisma.task.delete({ where: { id } });
+
+    return this.prisma.task.delete({
+      where: { id },
+    });
+  }
+
+  async getStats() {
+    const tasks = await this.prisma.task.findMany({
+      select: { done: true },
+    });
+
+    const total = tasks.length;
+    const done = tasks.filter((t) => t.done).length;
+    const pending = total - done;
+
+    return {
+      total,
+      done,
+      pending,
+    };
   }
 }
